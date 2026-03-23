@@ -1,0 +1,102 @@
+graph TB
+    subgraph CLIENT["CLIENT  (React + Vite)"]
+        Browser["User Browser
+- Selects PDF file
+- Chooses 'Compress' operation
+- Polls for job status"]
+    end
+
+    subgraph API["API SERVER  (Express.js :8080)"]
+        MW["Middleware Pipeline
+① Helmet  ② CORS  ③ Rate Limiter
+④ Cookie Parser  ⑤ Passport.js"]
+
+        UploadRoute["POST /api/v1/upload/presign
+→ HMAC-SHA256 sign URL locally
+  (no network call to S3)
+→ Return { s3Key, presignedPutUrl }"]
+        PdfRoute["POST /api/v1/pdf-tools/compress
+→ Validate → Check Usage Quota
+→ Enqueue Job → Return { jobId }"]
+        StatusRoute["GET /api/v1/pdf-tools/status/:jobId
+→ Read Redis hash
+→ Return { status, progress }"]
+        DownloadRoute["GET /api/v1/download
+→ HMAC-SHA256 sign output URL locally
+  (no network call to S3)
+→ Return presigned GET URL"]
+    end
+
+    subgraph QUEUE["Job Queue  (BullMQ + Redis)"]
+        BullQueue["pdf-processing-queue
+• Attempts: 3  •  Backoff: exponential 10s
+• removeOnComplete: 100"]
+    end
+
+    subgraph WORKER["WORKER SERVICE  (BullMQ Worker, concurrency: 10)"]
+        WorkerMain["BullMQ Worker
+→ Picks up job from queue
+→ Reads operation = 'compress'
+→ Calls compress.processor"]
+        CompressProc["compress.processor
+① Download file from S3
+② Run: qpdf --compress-streams=y
+   via secureSpawn()
+③ Upload compressed PDF to S3
+④ Update Redis: status=completed"]
+    end
+
+    subgraph DATA["DATA LAYER"]
+        MongoDB[("MongoDB
+• email, password (bcrypt)
+• plan: FREE | PRO | BUSINESS
+• usage: dailyOps / monthlyOps
+• refreshToken, isEmailVerified")]
+        Redis[("Redis
+① BullMQ Job Queue (IORedis)
+② Job Status Cache (hSet)
+   job:{jobId} → status, progress,
+   outputS3Key — TTL: 24h")]
+        S3[("AWS S3
+• uploads/{userId}/{uuid}/file.pdf
+• processed/{jobId}/compressed.pdf")]
+    end
+
+    %% ── Step 1: Get pre-signed URL ──────────────────────────────
+    Browser -- "① POST /upload/presign
+{ fileName, contentType }" --> MW
+    MW --> UploadRoute
+    UploadRoute -- "② { s3Key, presignedPutUrl }" --> Browser
+
+    %% ── Step 2: Upload direct to S3 (bypasses API) ─────────────
+    Browser -- "③ PUT file directly to S3
+(bypasses API entirely)" --> S3
+
+    %% ── Step 3: Trigger PDF compress ────────────────────────────
+    Browser -- "④ POST /pdf-tools/compress
+{ s3Key, options }" --> MW
+    MW --> PdfRoute
+    PdfRoute -- "Check usage quota" --> MongoDB
+    PdfRoute -- "⑤ add job → queue" --> BullQueue
+    PdfRoute -- "⑥ Return { jobId } immediately" --> Browser
+
+    %% ── Step 4: Poll status ─────────────────────────────────────
+    Browser -- "⑦ GET /status/:jobId
+(poll every 2s)" --> MW
+    MW --> StatusRoute
+    StatusRoute -- "hGetAll job:{jobId}" --> Redis
+    StatusRoute -- "⑧ { status, progress }" --> Browser
+
+    %% ── Step 5: Worker processes job ────────────────────────────
+    BullQueue -- "⑨ Dequeue job" --> WorkerMain
+    WorkerMain --> CompressProc
+    CompressProc -- "Download input file" --> S3
+    CompressProc -- "Upload compressed output" --> S3
+    CompressProc -- "⑩ updateJobStatus(completed)" --> Redis
+
+    %% ── Step 6: Download ────────────────────────────────────────
+    Browser -- "⑪ GET /download?jobId=..." --> MW
+    MW --> DownloadRoute
+    DownloadRoute -- "⑫ Return pre-signed GET URL" --> Browser
+    Browser -- "⑬ GET file directly from S3
+(using pre-signed URL)" --> S3
