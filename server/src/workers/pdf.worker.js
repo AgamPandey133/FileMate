@@ -91,7 +91,7 @@ async function initializePdfWorker() {
     }
   }, {
     connection: bullConnection,
-    concurrency: 10,
+    concurrency: Number(process.env.WORKER_CONCURRENCY) || 10,
     removeOnComplete: 100,
     removeOnFail: 100
   });

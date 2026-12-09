@@ -8,6 +8,7 @@
     "dev:worker": "nodemon -L --watch src src/worker.js",
     "start": "node src/server.js",
     "worker": "node src/worker.js",
+    "start:all": "concurrently --kill-others-on-fail \"node src/server.js\" \"node src/worker.js\"",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "AgamPandey133",
