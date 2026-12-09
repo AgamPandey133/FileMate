@@ -11,6 +11,6 @@ export const USERLOGIN_TYPES = {
 };
 export const AVAILABLELOGIN_TYPES = Object.values(USERLOGIN_TYPES);
 
-export const SHARED_BASE_DIR = process.env.SHARED_BASE_DIR || '/app/shared';
+export const SHARED_BASE_DIR = process.env.SHARED_BASE_DIR || path.join(process.cwd(), 'shared');
 export const SHARED_UPLOADS_PATH = path.join(SHARED_BASE_DIR, 'temp', 'uploads');
 export const SHARED_PROCESSED_PATH = path.join(SHARED_BASE_DIR, 'public', 'processed');

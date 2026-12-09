@@ -41,7 +41,7 @@ export default ({ mode }) => {
           manualChunks: {
             'react-vendor': ['react', 'react-dom', 'react-router-dom'],
             'redux-vendor': ['@reduxjs/toolkit', 'react-redux', 'redux'],
-            'ui-vendor': ['antd', '@ant-design/icons', '@ant-design/pro-layout'],
+            'ui-vendor': ['antd', '@ant-design/icons'],
             'pdf-vendor': ['pdf-lib', 'pdfjs-dist', 'react-pdf'],
             'utils-vendor': ['axios', 'fabric', 'react-dropzone', 'react-window'],
           },

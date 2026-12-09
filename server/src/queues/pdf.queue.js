@@ -8,20 +8,28 @@ import { ApiError } from '../utils/ApiError.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(import.meta.url);
 
-const bullConnection = new IORedis(process.env.REDIS_URL, {
+const redisHost = process.env.REDIS_HOST || '127.0.0.1';
+const redisPort = Number(process.env.REDIS_PORT) || 6379;
+const redisPassword = process.env.REDIS_PASSWORD || undefined;
+const redisUrl = process.env.REDIS_URL || `redis://${redisPassword ? `:${encodeURIComponent(redisPassword)}@` : ''}${redisHost}:${redisPort}`;
+
+const bullConnection = new IORedis(redisUrl, {
   maxRetriesPerRequest: null,
   connectTimeout: 20000,
   retryStrategy: (times) => Math.min(times * 500, 5000)
 });
 
-const redisClient = createClient({
-  username: 'default',
-  password: process.env.REDIS_PASSWORD,
-  socket: {
-    host: process.env.REDIS_HOST,
-    port: process.env.REDIS_PORT
-  }
-});
+const redisClient = createClient(
+  process.env.REDIS_URL
+    ? { url: process.env.REDIS_URL }
+    : {
+        ...(redisPassword ? { username: 'default', password: redisPassword } : {}),
+        socket: {
+          host: redisHost,
+          port: redisPort
+        }
+      }
+);
 
 let isConnected = false;
 

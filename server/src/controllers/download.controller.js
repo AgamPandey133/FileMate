@@ -85,7 +85,8 @@ export const downloadFile = asyncHandler(async (req, res) => {
     }
 
     if (jobData.outputS3Key) {
-      const url = await createPresignedGetUrl(jobData.outputS3Key, 60);
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const url = await createPresignedGetUrl(jobData.outputS3Key, 60, baseUrl);
       
       let s3Metadata = null;
       try {

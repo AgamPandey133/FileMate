@@ -3,7 +3,7 @@ import { upload } from "../middlewares/multer.middleware.js";
 
 import { compressPdf } from "../controllers/compressPdf.controller.js";
 import { mergePdfController } from "../controllers/mergePdf.controller.js";
-import { addTextWatermark, addImageWatermark } from "../controllers/addWatermark.controller.js";
+import { addTextWatermark } from "../controllers/addWatermark.controller.js";
 import { AddPageNumber } from "../controllers/addPageNumber.controller.js";
 import { convertDocToPdf, convertImagesToPdf, convertPdfToDoc, convertPdfToPpt } from "../controllers/converter.controller.js";
 import { rotatePdf } from "../controllers/rotatePdf.controller.js";

@@ -295,13 +295,9 @@ const ToolCard = ({
 }) => {
   const navigate = useNavigate();
   const config = useMemo(() => TOOL_CONFIG[tool], [tool]);
-  if (!config) {
-    return null;
-  }
+  const colors = useMemo(() => getColorClasses(config?.color), [config?.color]);
 
-  const { title, description, icon: Icon, color, features, popularity, processingTime, users, premium, route } = config;
-  const colors = useMemo(() => getColorClasses(color), [color]);
-
+  const route = config?.route;
   const handleMouseEnter = useCallback(() => {
     if (route && !onClick) {
       const routePath = route.split('?')[0];
@@ -334,7 +330,13 @@ const ToolCard = ({
     } else if (route) {
       navigate(route);
     }
-  }, [tool, title, premium, onClick, route, navigate]);
+  }, [tool, onClick, route, navigate]);
+
+  if (!config) {
+    return null;
+  }
+
+  const { title, description, icon: Icon, features, popularity, processingTime, users, premium } = config;
 
   return (
     <div
