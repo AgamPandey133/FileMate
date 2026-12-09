@@ -4,9 +4,9 @@ import { DB_NAME } from '../constants.js';
 
 const connectDB = async () => {
   try {
-    const baseUri = (process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017').replace(/\/+$/, '');
+    const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017';
     const dbName = process.env.DB_NAME || DB_NAME;
-    const connectionInstance = await mongoose.connect(`${baseUri}/${dbName}`);
+    const connectionInstance = await mongoose.connect(uri, { dbName });
     logger.info('MongoDB connected successfully', {
       host: connectionInstance.connection.host,
       name: connectionInstance.connection.name
